@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Horario Mágico ✨</title>
+    <style>
+        :root {
+            --pink-light: #ffe4e1;
+            --pink-medium: #ffb7c5;
+            --pink-dark: #ff85a1;
+            --white: #ffffff;
+            --text: #7d5a5a;
+        }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--pink-light);
+            color: var(--text);
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            justify-content: center;
+        }
+        .app-card {
+            background: var(--white);
+            width: 100%;
+            max-width: 450px;
+            border-radius: 30px;
+            padding: 20px;
+            box-shadow: 0 8px 15px rgba(255, 133, 161, 0.2);
+            border: 4px solid var(--pink-medium);
+        }
+        h1 { color: var(--pink-dark); text-align: center; font-size: 1.4rem; margin-bottom: 20px; }
+        
+        .input-area { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 10px; 
+            margin-bottom: 20px; 
+            background: #fff9fa;
+            padding: 15px;
+            border-radius: 20px;
+        }
+        .row { display: flex; gap: 8px; }
+        
+        input, textarea {
+            border: 2px solid var(--pink-light);
+            border-radius: 12px;
+            padding: 10px;
+            font-size: 14px;
+            outline: none;
+        }
+        input[type="time"] { width: 120px; }
+        input[type="text"] { flex-grow: 1; }
+
+        .btn-add { 
+            background: var(--pink-dark); 
+            color: white; 
+            border: none; 
+            border-radius: 12px; 
+            padding: 10px; 
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .task-card {
+            background: #fffafa;
+            margin-bottom: 12px;
+            padding: 12px;
+            border-radius: 20px;
+            border-left: 6px solid var(--pink-medium);
+            position: relative;
+        }
+        .time-badge {
+            background: var(--pink-medium);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+            display: inline-block;
+        }
+        .task-main { display: flex; align-items: center; justify-content: space-between; }
+        .task-text { font-weight: bold; cursor: pointer; flex-grow: 1; margin-left: 5px; }
+        .done { text-decoration: line-through; color: #d1d1d1; }
+        
+        .reason-input {
+            width: 95%;
+            font-size: 0.8rem;
+            border: 1px dashed var(--pink-dark);
+            background: transparent;
+            margin-top: 8px;
+            padding: 5px;
+            border-radius: 8px;
+        }
+
+        .obs-section h3 { font-size: 1rem; color: var(--pink-dark); }
+        textarea#dailyObs { width: 100%; height: 80px; resize: none; box-sizing: border-box; }
+        
+        .btn-clear { 
+            background: #ffccd5; 
+            color: #d64561; 
+            border: 2px solid #ffb7c5; 
+            border-radius: 15px; 
+            width: 100%; 
+            margin-top: 15px; 
+            padding: 10px; 
+            font-weight: bold; 
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-card">
+    <h1>✨ Mi Horario Mágico ✨</h1>
+
+    <div class="input-area">
+        <div class="row">
+            <input type="time" id="timeInput">
+            <input type="text" id="taskInput" placeholder="Actividad...">
+        </div>
+        <button class="btn-add" onclick="addTask()">Añadir al Horario 🌸</button>
+    </div>
+
+    <div id="list"></div>
+
+    <div class="obs-section">
+        <h3>🌸 Notas del Día</h3>
+        <textarea id="dailyObs" placeholder="Observaciones generales..." oninput="save()"></textarea>
+    </div>
+
+    <button class="btn-clear" onclick="clearAll()">Limpiar Todo</button>
+</div>
+
+<script>
+    let tasks = JSON.parse(localStorage.getItem('kawaii_sched')) || [];
+    let obs = localStorage.getItem('kawaii_obs_sched') || "";
+
+    function render() {
+        const container = document.getElementById('list');
+        container.innerHTML = '';
+        
+        // Ordenar por hora
+        tasks.sort((a, b) => a.time.localeCompare(b.time));
+
+        tasks.forEach((t, i) => {
+            container.innerHTML += `
+                <div class="task-card">
+                    <div class="time-badge">⏰ ${t.time}</div>
+                    <div class="task-main">
+                        <span class="task-text ${t.done ? 'done' : ''}" onclick="toggle(${i})">🎀 ${t.text}</span>
+                        <span onclick="remove(${i})" style="cursor:pointer;">❌</span>
+                    </div>
+                    <input type="text" class="reason-input" 
+                           placeholder="¿Cambios o por qué no se hizo?" 
+                           value="${t.note || ''}" 
+                           oninput="updateNote(${i}, this.value)">
+                </div>
+            `;
+        });
+        document.getElementById('dailyObs').value = obs;
+    }
+
+    function addTask() {
+        const time = document.getElementById('timeInput').value;
+        const text = document.getElementById('taskInput').value;
+        if (time && text) {
+            tasks.push({ time, text, done: false, note: "" });
+            document.getElementById('taskInput').value = "";
+            save();
+        } else {
+            alert("Por favor pon la hora y la actividad 🌸");
+        }
+    }
+
+    function toggle(i) { tasks[i].done = !tasks[i].done; save(); }
+    function remove(i) { tasks.splice(i, 1); save(); }
+    function updateNote(i, val) { tasks[i].note = val; save(); }
+    function save() {
+        localStorage.setItem('kawaii_sched', JSON.stringify(tasks));
+        localStorage.setItem('kawaii_obs_sched', document.getElementById('dailyObs').value);
+        render();
+    }
+    function clearAll() {
+        if(confirm("¿Limpiar todo para mañana?")) {
+            tasks = []; obs = ""; save();
+        }
+    }
+    render();
+</script>
+
+</body>
+</html>
